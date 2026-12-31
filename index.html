@@ -2,12 +2,12 @@
 <title>RULE CHAOS — Free Arcade Game</title><meta name="description" content="Add one crazy rule, survive the level, pass the chaos to a friend. Free browser game.">
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b0620">
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#0b0620;color:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:radial-gradient(1000px 600px at 20% -10%,#3b0f5e,transparent),radial-gradient(900px 500px at 90% 0,#003a4d,transparent),#07031a;color:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
 #wrap{max-width:980px;margin:auto;padding:10px}h1{margin:6px 0;font-size:clamp(28px,6vw,52px);letter-spacing:1px;background:linear-gradient(90deg,#ff2e88,#ffb300,#00e5ff,#7CFC00);-webkit-background-clip:text;color:transparent;text-align:center}
-.sub{text-align:center;color:#cfc8ff;margin:0 0 10px}.card{background:#1a1240;border:2px solid #3b2a8f;border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 8px 30px #0008}
-button{background:linear-gradient(90deg,#ff2e88,#ff7a00);color:#fff;border:0;border-radius:14px;padding:13px 18px;font-size:17px;font-weight:800;cursor:pointer;margin:5px}button.alt{background:#241a5e;border:2px solid #00e5ff}button:active{transform:scale(.97)}
+.sub{text-align:center;color:#cfc8ff;margin:0 0 10px}.card{background:linear-gradient(160deg,#22165acc,#120b36e6);border:2px solid #00e5ff66;backdrop-filter:blur(8px);border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 8px 30px #0008}
+button{background:linear-gradient(90deg,#ff2e88,#ff7a00);box-shadow:0 0 18px #ff2e8866,0 6px 18px #0009;transition:transform .15s,box-shadow .15s}button:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 0 28px #00e5ff88}button{color:#fff;border:0;border-radius:14px;padding:13px 18px;font-size:17px;font-weight:800;cursor:pointer;margin:5px}button.alt{background:#241a5e;border:2px solid #00e5ff}button:active{transform:scale(.97)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.mode{background:#120b36;border:2px solid #4633b8;border-radius:16px;padding:14px;cursor:pointer}.mode b{font-size:19px}.mode p{color:#cfc8ff;font-size:14px}
-#gameBox{position:relative;background:#07031a;border:3px solid #00e5ff;border-radius:18px;overflow:hidden}canvas{width:100%;display:block;touch-action:none}
+#gameBox{position:relative;background:#07031a;border:3px solid #00e5ff;box-shadow:0 0 34px #00e5ff55,0 18px 50px #000c;border-radius:18px;overflow:hidden}canvas{width:100%;display:block;touch-action:none}
 #hud{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:8px;background:#120b36;font-weight:700}
 #rulesBar{padding:6px 10px;background:#1d1450;color:#ffe082;font-size:14px;min-height:34px}
 .touch{display:flex;justify-content:space-between;padding:10px;background:#120b36}.touch button{width:76px;height:64px;font-size:26px;border-radius:18px}
@@ -50,7 +50,7 @@ footer{text-align:center;color:#9d94d8;padding:16px;font-size:13px}a{color:#00e5
 <button id="btnShare">🔗 Share Challenge</button><button id="btnRevenge" class="alt">😤 Revenge</button><button id="btnNext" class="alt">▶ Next Level</button><button id="btnHome2" class="alt">🏠 Home</button>
 <p><input id="shareLink" style="width:92%" readonly></p></div></div>
 
-<div id="screenBoard" class="hidden"><div class="card"><div class="big">🏆 Leaderboard (this device)</div><p>Honest local scores only — no fake global data.</p><table id="boardTable"></table><button class="alt backHome">🏠 Home</button></div></div>
+<div id="screenBoard" class="hidden"><div class="card"><div class="big">🏆 Global Leaderboard</div><p id="boardStatus">🌍 Loading world scores…</p><table id="boardTable"></table><button class="alt backHome">🏠 Home</button></div></div>
 
 <div id="screenProfile" class="hidden"><div class="card"><div class="big">👤 Profile</div>
 <p>Username <input id="inpName" maxlength="20"> <button id="btnSaveName">Save</button></p><div id="profileStats"></div><button class="alt backHome">🏠 Home</button></div></div>
@@ -73,6 +73,24 @@ footer{text-align:center;color:#9d94d8;padding:16px;font-size:13px}a{color:#00e5
 "use strict";
 const $=id=>document.getElementById(id);
 const I18N={en:"Add ONE crazy rule. Survive. Pass the chaos to a friend!",hi:"एक पागल नियम जोड़ो। बचो। दोस्त को भेजो!",es:"¡Añade UNA regla loca. Sobrevive. Pasa el caos!",pt:"Adicione UMA regra louca. Sobreviva!",fr:"Ajoute UNE règle folle. Survis !",de:"Füge EINE verrückte Regel hinzu. Überlebe!",ja:"ルールを1つ追加して生き残れ！",ko:"규칙 하나를 추가하고 살아남으세요!",zh:"添加一条疯狂规则，活下去！"};
+
+// ---------- global leaderboard (Supabase free) ----------
+const SB_URL="https://oygkaaamjfwcakblhxbk.supabase.co",SB_KEY="sb_publishable_VR8t70OLxSGkKpc-wbgZTQ_9pGB0H7G";
+async function sbFetch(path,opts={}){
+ const r=await fetch(SB_URL+"/rest/v1/"+path,{...opts,headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json",...(opts.headers||{})}});
+ if(!r.ok)throw new Error(r.status);return r.status===204?null:r.json()}
+async function submitGlobal(score){try{await sbFetch("rule_chaos_scores",{method:"POST",headers:{Prefer:"return=minimal"},
+ body:JSON.stringify({name:P.name.slice(0,20),score:Math.max(0,Math.min(100000,score|0)),rules:state.rules.length,mode:state.mode})})}catch(e){}}
+async function loadBoard(){$("boardStatus").textContent="🌍 Loading world scores…";
+ try{const rows=await sbFetch("rule_chaos_scores?select=name,score,rules,created_at&order=score.desc&limit=20");
+  $("boardStatus").textContent="🌍 Live world scores — sab players ek saath!";
+  $("boardTable").innerHTML="<tr><th>#</th><th>Player</th><th>Score</th><th>Rules</th></tr>"+
+   (rows.map((b,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td>${String(b.name).replace(/[<>&"]/g,"")}</td><td>${b.score}</td><td>${b.rules}</td></tr>`).join("")||"<tr><td colspan=4>No scores yet — be first!</td></tr>")}
+ catch(e){$("boardStatus").textContent="📱 Offline / global table setup pending — showing this device scores.";
+  $("boardTable").innerHTML="<tr><th>Player</th><th>Score</th><th>Rules</th><th>Date</th></tr>"+
+   (board.slice(0,20).map(b=>`<tr><td>${b.name}</td><td>${b.score}</td><td>${b.rules}</td><td>${b.date}</td></tr>`).join("")||"<tr><td colspan=4>No scores yet — play!</td></tr>")}}
+let particles=[];
+function burst(x,y,n=26){for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*7,vy:-Math.random()*6-1,life:1,c:["#ff2e88","#ffb300","#00e5ff","#7CFC00","#fff"][i%5]})}
 // ---------- profile ----------
 let P=JSON.parse(localStorage.getItem("rc_profile")||"null")||{name:"Player"+Math.floor(1000+Math.random()*9000),xp:0,level:1,wins:0,plays:0,streak:0,lastDay:"",skin:"#ff2e88",best:0};
 let board=JSON.parse(localStorage.getItem("rc_board")||"[]");
@@ -124,7 +142,7 @@ $("modes").innerHTML=MODES.map(m=>`<div class="mode" data-mode="${m[0]}"><b>${m[
 document.querySelectorAll("[data-mode]").forEach(e=>e.onclick=()=>startMode(e.dataset.mode));
 function show(id){["screenHome","screenGame","screenRule","screenResult","screenBoard","screenProfile","screenSettings","screenHelp"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0)}
 document.querySelectorAll(".backHome").forEach(b=>b.onclick=()=>{show("screenHome");renderHome()});
-$("btnBoard").onclick=()=>{show("screenBoard");$("boardTable").innerHTML="<tr><th>Player</th><th>Score</th><th>Rules</th><th>Date</th></tr>"+(board.slice(0,20).map(b=>`<tr><td>${b.name}</td><td>${b.score}</td><td>${b.rules}</td><td>${b.date}</td></tr>`).join("")||"<tr><td colspan=4>No scores yet — play!</td></tr>")};
+$("btnBoard").onclick=()=>{show("screenBoard");loadBoard()};
 $("btnProfile").onclick=()=>{show("screenProfile");$("inpName").value=P.name;$("profileStats").innerHTML=`Level ${P.level} • XP ${P.xp} • Wins ${P.wins} • Plays ${P.plays} • Streak ${P.streak} 🔥`};
 $("btnSaveName").onclick=()=>{P.name=($("inpName").value.trim()||P.name).slice(0,20);saveP();SFX.click()};
 $("btnSettings").onclick=()=>show("screenSettings");$("btnHelp").onclick=()=>show("screenHelp");
@@ -200,7 +218,7 @@ function step(dt){frame++;state.time+=dt;
  if(pl.x+pl.w>fx&&pl.x<fx+36&&Math.abs((pl.y+pl.h)-lvl.flagY)<90)return win();
  cam=Math.max(0,Math.min(lvl.width-960,pl.x-320));
  state.score=Math.max(state.score,Math.floor(pl.x/10));
- if(frame%3===0)state.rec.push([Math.round(pl.x),Math.round(pl.y)]);
+ if(frame%2===0)particles.push({x:pl.x+pl.w/2,y:pl.y+pl.h,vx:-pl.vx*.01,vy:1.4,life:.7,c:P.skin});if(frame%3===0)state.rec.push([Math.round(pl.x),Math.round(pl.y)]);
  $("hudTime").textContent=state.time.toFixed(1);$("hudLives").textContent=state.lives;$("hudScore").textContent=state.score;
 }
 function platState(p){let x=p.baseX??p.x,y=p.baseY??p.y,off=false;
@@ -216,12 +234,12 @@ function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 function hurt(){if(shield){shield=false;pl.y=300;pl.vy=0;beep(1000,.3,"sine");return}
  SFX.hit();state.lives--;if(state.lives<=0)return finish(false);
  pl.x=Math.max(40,cam+60);pl.y=has("revg")?430:300;pl.vx=0;pl.vy=0}
-function win(){SFX.win();finish(true)}
+function win(){burst(pl.x,pl.y,60);SFX.win();finish(true)}
 function finish(won){state.playing=false;stopMusic();bumpStreak();P.plays++;
  const diff=difficulty(state.rules);
  let score=won?Math.max(100,1000+diff*120-Math.floor(state.time*8))+state.lives*100:state.score;
  if(state.mode!=="practice"&&!state.spectate){P.xp+=won?40+diff*5:10;if(won)P.wins++;P.best=Math.max(P.best,score);
-  board.unshift({name:P.name,score,rules:state.rules.length,date:today()});board=board.slice(0,50);localStorage.setItem("rc_board",JSON.stringify(board))}
+  board.unshift({name:P.name,score,rules:state.rules.length,date:today()});board=board.slice(0,50);localStorage.setItem("rc_board",JSON.stringify(board));submitGlobal(score)}
  localStorage.setItem("rc_ghost",JSON.stringify(state.rec));localStorage.setItem("rc_ghostMeta",JSON.stringify({seed:state.seed,rules:state.rules}));
  saveP();if(!won)SFX.lose();
  $("resTitle").textContent=won?"🎉 YOU SURVIVED!":"💀 CHAOS WINS!";
@@ -241,6 +259,8 @@ function draw(){ctx.save();ctx.clearRect(0,0,960,540);
  if(has("spin")){ctx.translate(480,270);ctx.rotate(Math.sin(state.time*.5)*.14);ctx.translate(-480,-270)}
  // stars
  ctx.fillStyle="#fff";for(let i=0;i<70;i++){const sx=(i*137-cam*.3)%960,sy=(i*89)%380;ctx.globalAlpha=.35+((i*7)%10)/18;ctx.fillRect(sx<0?sx+960:sx,sy,2.4,2.4)}ctx.globalAlpha=1;
+ ctx.fillStyle="#1d0f4d";ctx.beginPath();ctx.moveTo(0,470);for(let i=0;i<=8;i++)ctx.lineTo(i*130-((cam*.18)%130),470-((i*67)%150)-40);ctx.lineTo(960,540);ctx.lineTo(0,540);ctx.fill();
+ ctx.fillStyle="#2a1566";ctx.beginPath();ctx.moveTo(0,505);for(let i=0;i<=8;i++)ctx.lineTo(i*140-((cam*.35)%140),505-((i*43)%80));ctx.lineTo(960,540);ctx.lineTo(0,540);ctx.fill();
  ctx.font="42px serif";ctx.fillText("🌙",850,64);
  // platforms
  for(const p of lvl.plats){const s=platState(p);if(s.off)continue;const x=s.x-cam;if(x+s.w<-20||x>980)continue;
@@ -258,11 +278,12 @@ function draw(){ctx.save();ctx.clearRect(0,0,960,540);
  if(state.spectate&&state.ghost.length){const gi=Math.min(state.ghost.length-1,Math.floor(frame/3));const gp=state.ghost[gi];
   ctx.globalAlpha=.55;ctx.fillStyle="#00e5ff";roundRect(gp[0]-cam,gp[1],34,34,10);ctx.fill();ctx.globalAlpha=1;ctx.font="15px sans-serif";ctx.fillStyle="#fff";ctx.fillText("👻 replay",gp[0]-cam,gp[1]-8)}
  // player
- const px=pl.x-cam;ctx.fillStyle=P.skin;roundRect(px,pl.y,pl.w,pl.h,12);ctx.fill();
+ particles=particles.filter(q=>q.life>0);for(const q of particles){q.x+=q.vx;q.y+=q.vy;q.vy+=.12;q.life-=.025;ctx.globalAlpha=Math.max(0,q.life);ctx.fillStyle=q.c;ctx.beginPath();ctx.arc(q.x-cam,q.y,3.4,0,7);ctx.fill()}ctx.globalAlpha=1;
+ const px=pl.x-cam;ctx.save();ctx.shadowColor=P.skin;ctx.shadowBlur=26;ctx.fillStyle=P.skin;roundRect(px,pl.y,pl.w,pl.h,12);ctx.fill();
  ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(px+pl.w*.35+pl.face*3,pl.y+pl.h*.38,4.4,0,7);ctx.arc(px+pl.w*.68+pl.face*3,pl.y+pl.h*.38,4.4,0,7);ctx.fill();
  ctx.fillStyle="#111";ctx.beginPath();ctx.arc(px+pl.w*.35+pl.face*5,pl.y+pl.h*.38,2.2,0,7);ctx.arc(px+pl.w*.68+pl.face*5,pl.y+pl.h*.38,2.2,0,7);ctx.fill();
  ctx.strokeStyle="#111";ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(px+pl.w/2,pl.y+pl.h*.58,pl.w*.2,.15*Math.PI,.85*Math.PI);ctx.stroke();
- if(shield){ctx.strokeStyle="#00e5ff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(px+pl.w/2,pl.y+pl.h/2,pl.w*.85,0,7);ctx.stroke()}
+ ctx.restore();if(shield){ctx.strokeStyle="#00e5ff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(px+pl.w/2,pl.y+pl.h/2,pl.w*.85,0,7);ctx.stroke()}
  // progress
  ctx.fillStyle="#ffffff33";roundRect(20,516,920,10,5);ctx.fill();ctx.fillStyle="#ffb300";roundRect(20,516,920*Math.min(1,pl.x/lvl.flagX),10,5);ctx.fill();
  if(has("fog")||has("dark")){const r=has("dark")?150:260;const rg=ctx.createRadialGradient(px+17,pl.y+17,40,px+17,pl.y+17,r);
