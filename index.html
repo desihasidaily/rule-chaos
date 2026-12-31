@@ -1,0 +1,279 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>RULE CHAOS — Free Arcade Game</title><meta name="description" content="Add one crazy rule, survive the level, pass the chaos to a friend. Free browser game.">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b0620">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:#0b0620;color:#fff;font-family:system-ui,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
+#wrap{max-width:980px;margin:auto;padding:10px}h1{margin:6px 0;font-size:clamp(28px,6vw,52px);letter-spacing:1px;background:linear-gradient(90deg,#ff2e88,#ffb300,#00e5ff,#7CFC00);-webkit-background-clip:text;color:transparent;text-align:center}
+.sub{text-align:center;color:#cfc8ff;margin:0 0 10px}.card{background:#1a1240;border:2px solid #3b2a8f;border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 8px 30px #0008}
+button{background:linear-gradient(90deg,#ff2e88,#ff7a00);color:#fff;border:0;border-radius:14px;padding:13px 18px;font-size:17px;font-weight:800;cursor:pointer;margin:5px}button.alt{background:#241a5e;border:2px solid #00e5ff}button:active{transform:scale(.97)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.mode{background:#120b36;border:2px solid #4633b8;border-radius:16px;padding:14px;cursor:pointer}.mode b{font-size:19px}.mode p{color:#cfc8ff;font-size:14px}
+#gameBox{position:relative;background:#07031a;border:3px solid #00e5ff;border-radius:18px;overflow:hidden}canvas{width:100%;display:block;touch-action:none}
+#hud{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:8px;background:#120b36;font-weight:700}
+#rulesBar{padding:6px 10px;background:#1d1450;color:#ffe082;font-size:14px;min-height:34px}
+.touch{display:flex;justify-content:space-between;padding:10px;background:#120b36}.touch button{width:76px;height:64px;font-size:26px;border-radius:18px}
+input,select{background:#0d0830;color:#fff;border:2px solid #4633b8;border-radius:10px;padding:10px;font-size:16px}
+.rule{display:inline-block;background:#2a1b6e;border:1px solid #ffb300;border-radius:999px;padding:4px 10px;margin:3px;font-size:13px}
+.hidden{display:none!important}.big{font-size:26px;font-weight:900;text-align:center}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #3b2a8f;text-align:left}
+.skin{width:44px;height:44px;border-radius:50%;display:inline-block;margin:6px;cursor:pointer;border:3px solid transparent}.skin.sel{border-color:#fff}
+footer{text-align:center;color:#9d94d8;padding:16px;font-size:13px}a{color:#00e5ff}
+</style></head><body><div id="wrap">
+<h1>🌀 RULE CHAOS</h1><p class="sub" id="tagline">Add ONE crazy rule. Survive. Pass the chaos to a friend!</p>
+
+<div id="screenHome">
+ <div class="card" style="text-align:center">
+  <div id="profileLine"></div>
+  <button id="btnPlay" style="font-size:24px;padding:16px 42px">▶ PLAY</button><br>
+  <button class="alt" data-mode="daily">📅 Daily Chaos</button>
+  <button class="alt" data-mode="friend">👥 Friend Battle</button>
+  <button class="alt" id="btnBoard">🏆 Leaderboard</button>
+  <button class="alt" id="btnProfile">👤 Profile</button>
+  <button class="alt" id="btnSettings">⚙️ Settings</button>
+  <button class="alt" id="btnHelp">❓ Tutorial</button>
+ </div>
+ <div class="grid" id="modes"></div>
+ <div class="card"><b>🎨 Skin</b><div id="skins"></div><div id="statsLine"></div></div>
+</div>
+
+<div id="screenGame" class="hidden">
+ <div id="gameBox">
+  <div id="hud"><span id="hudMode"></span><span>⏱ <span id="hudTime">0.0</span>s</span><span>❤️ <span id="hudLives">3</span></span><span>⭐ <span id="hudScore">0</span></span><button class="alt" id="btnPause" style="padding:6px 12px">⏸</button></div>
+  <div id="rulesBar"></div>
+  <canvas id="cv" width="960" height="540"></canvas>
+  <div class="touch"><div><button id="tLeft">◀</button><button id="tRight">▶</button></div><button id="tJump">⬆</button></div>
+ </div>
+ <div style="text-align:center"><button class="alt" id="btnQuit">🏠 Home</button><button class="alt" id="btnRetry">↻ Retry</button></div>
+</div>
+
+<div id="screenRule" class="hidden"><div class="card"><div class="big">😈 Add ONE rule!</div><p style="text-align:center">Pick a rule, then survive with ALL rules together.</p><div id="ruleChoices" class="grid"></div></div></div>
+
+<div id="screenResult" class="hidden"><div class="card" style="text-align:center"><div class="big" id="resTitle"></div><p id="resText"></p>
+<button id="btnShare">🔗 Share Challenge</button><button id="btnRevenge" class="alt">😤 Revenge</button><button id="btnNext" class="alt">▶ Next Level</button><button id="btnHome2" class="alt">🏠 Home</button>
+<p><input id="shareLink" style="width:92%" readonly></p></div></div>
+
+<div id="screenBoard" class="hidden"><div class="card"><div class="big">🏆 Leaderboard (this device)</div><p>Honest local scores only — no fake global data.</p><table id="boardTable"></table><button class="alt backHome">🏠 Home</button></div></div>
+
+<div id="screenProfile" class="hidden"><div class="card"><div class="big">👤 Profile</div>
+<p>Username <input id="inpName" maxlength="20"> <button id="btnSaveName">Save</button></p><div id="profileStats"></div><button class="alt backHome">🏠 Home</button></div></div>
+
+<div id="screenSettings" class="hidden"><div class="card"><div class="big">⚙️ Settings</div>
+<p>🌐 Language <select id="selLang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="es">Español</option><option value="pt">Português</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option></select></p>
+<p>🔊 Sound <input type="range" id="rngVol" min="0" max="100" value="70"> <label><input type="checkbox" id="chkMusic" checked> Music</label></p>
+<button class="alt backHome">🏠 Home</button></div></div>
+
+<div id="screenHelp" class="hidden"><div class="card"><div class="big">❓ How to play</div>
+<p>🏃 Move: ◀ ▶ / A D / Arrow keys &nbsp; ⬆ Jump: Space / W / button</p>
+<p>🏁 Reach the flag. Avoid spikes &amp; falling. You have 3 lives.</p>
+<p>😈 Every round you add ONE new rule — gravity flips, slippery floors, disappearing platforms… Rules stack!</p>
+<p>🔗 Share the challenge link — your friend must survive YOUR rules, then add one more.</p>
+<button class="alt backHome">🏠 Home</button></div></div>
+
+<footer>RULE CHAOS • Free forever • <a href="https://desihasidaily.github.io/">More free games &amp; apps</a></footer>
+</div>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const I18N={en:"Add ONE crazy rule. Survive. Pass the chaos to a friend!",hi:"एक पागल नियम जोड़ो। बचो। दोस्त को भेजो!",es:"¡Añade UNA regla loca. Sobrevive. Pasa el caos!",pt:"Adicione UMA regra louca. Sobreviva!",fr:"Ajoute UNE règle folle. Survis !",de:"Füge EINE verrückte Regel hinzu. Überlebe!",ja:"ルールを1つ追加して生き残れ！",ko:"규칙 하나를 추가하고 살아남으세요!",zh:"添加一条疯狂规则，活下去！"};
+// ---------- profile ----------
+let P=JSON.parse(localStorage.getItem("rc_profile")||"null")||{name:"Player"+Math.floor(1000+Math.random()*9000),xp:0,level:1,wins:0,plays:0,streak:0,lastDay:"",skin:"#ff2e88",best:0};
+let board=JSON.parse(localStorage.getItem("rc_board")||"[]");
+function saveP(){P.level=1+Math.floor(P.xp/100);localStorage.setItem("rc_profile",JSON.stringify(P));renderHome();}
+function today(){return new Date().toISOString().slice(0,10)}
+function bumpStreak(){const t=today();if(P.lastDay!==t){const y=new Date(Date.now()-864e5).toISOString().slice(0,10);P.streak=(P.lastDay===y)?P.streak+1:1;P.lastDay=t;}}
+const SKINS=["#ff2e88","#00e5ff","#ffb300","#7CFC00","#b388ff","#ff7043","#ffffff"];
+function renderHome(){$("profileLine").innerHTML=`👤 <b>${P.name}</b> • Level ${P.level} • ⭐ ${P.xp} XP • 🔥 ${P.streak} day streak`;
+$("statsLine").textContent=`🏆 Wins ${P.wins} • 🎮 Plays ${P.plays} • Best score ${P.best}`;
+$("skins").innerHTML=SKINS.map(c=>`<span class="skin ${P.skin===c?'sel':''}" data-c="${c}" style="background:${c}"></span>`).join("");
+document.querySelectorAll(".skin").forEach(s=>s.onclick=()=>{P.skin=s.dataset.c;saveP();beep(700,.08)});}
+// ---------- audio ----------
+let AC=null,vol=.7,musicOn=true,musicTimer=null;
+function ac(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}
+function beep(f,d=.12,type="square",g=.15){try{const a=ac(),o=a.createOscillator(),gn=a.createGain();o.type=type;o.frequency.value=f;gn.gain.setValueAtTime(g*vol,a.currentTime);gn.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(gn).connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
+const SFX={jump:()=>beep(520,.15,"square"),land:()=>beep(180,.08,"triangle"),hit:()=>beep(120,.3,"sawtooth",.2),rule:()=>{[440,660,880].forEach((f,i)=>setTimeout(()=>beep(f,.15),i*90))},win:()=>{[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22,"triangle",.2),i*130))},lose:()=>{[400,300,200].forEach((f,i)=>setTimeout(()=>beep(f,.25,"sawtooth",.15),i*160))},click:()=>beep(800,.05)};
+function startMusic(){stopMusic();if(!musicOn)return;const notes=[262,330,392,523,392,330];let i=0;musicTimer=setInterval(()=>{if(state.playing)beep(notes[i++%notes.length],.35,"triangle",.05)},420)}
+function stopMusic(){if(musicTimer)clearInterval(musicTimer)}
+// ---------- rules (32) ----------
+const RULES=[
+{id:"lowg",n:"🌙 Low Gravity",d:2},{id:"highg",n:"🪨 High Gravity",d:3},{id:"revg",n:"🙃 Reverse Gravity",d:5,conf:["zerog"]},
+{id:"zerog",n:"🚀 Zero Gravity",d:4,conf:["revg","highg"]},{id:"slip",n:"🧊 Slippery Floor",d:3},{id:"bounce",n:"🏀 Bouncy Floor",d:3},
+{id:"sticky",n:"🍯 Sticky Floor",d:2},{id:"momentum",n:"💨 Extra Momentum",d:3},{id:"revctl",n:"🔀 Reversed Controls",d:4},
+{id:"slow",n:"🐢 Slow Motion Feet",d:2},{id:"fast",n:"⚡ Super Speed",d:3},{id:"delayjump",n:"⏳ Delayed Jump",d:3},
+{id:"nojump2",n:"🚫 No Double Jump",d:1},{id:"randjump",n:"🎲 Random Jump",d:3},{id:"vanish",n:"👻 Disappearing Platforms",d:4},
+{id:"moving",n:"🎢 Moving Platforms",d:3},{id:"rotate",n:"🌀 Rotating Platforms",d:4},{id:"invisible",n:"🫥 Invisible Platforms",d:5},
+{id:"bouncewall",n:"🧱 Bouncing Walls",d:3},{id:"shrink",n:"📦 Shrinking Arena",d:4,conf:["expand"]},{id:"expand",n:"🎈 Expanding Arena",d:1,conf:["shrink"]},
+{id:"obstacles",n:"☄️ Flying Obstacles",d:4},{id:"spin",n:"🌪️ Screen Rotation",d:4},{id:"fog",n:"🌫️ Fog Mode",d:3},
+{id:"dark",n:"🔦 Limited Visibility",d:4},{id:"invert",n:"🎨 Color Inversion",d:2},{id:"teleport",n:"🌀 Teleport Zones",d:2},
+{id:"shield",n:"🛡️ Shield (1 hit)",d:0},{id:"moveflag",n:"🏁 Moving Finish",d:3},{id:"timefast",n:"⏩ Time Acceleration",d:3},
+{id:"bighead",n:"🎈 Giant Player",d:2},{id:"tiny",n:"🐜 Tiny Player",d:2,conf:["bighead"]}];
+const ruleById=id=>RULES.find(r=>r.id===id);
+function compatible(active,id){const r=ruleById(id);if(active.includes(id))return false;if((r.conf||[]).some(c=>active.includes(c)))return false;
+ if(active.some(a=>(ruleById(a).conf||[]).includes(id)))return false;return true}
+function difficulty(active){return active.reduce((s,id)=>s+(ruleById(id)?.d||0),0)}
+// ---------- seeded level ----------
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function makeLevel(seed){const R=rng(seed),plats=[{x:0,y:500,w:220,h:40}];let x=220,y=500;
+ for(let i=0;i<7;i++){const gap=55+R()*65;x+=gap;y=Math.max(210,Math.min(500,y+(R()*180-95)));const w=105+R()*90;plats.push({x,y,w,h:22,phase:R()*6.28,baseY:y,baseX:x});x+=w}
+ plats.push({x:x+70,y:Math.max(240,y-40),w:230,h:40,finish:true});
+ const spikes=[];plats.slice(1,-1).forEach(p=>{if(R()<.45)spikes.push({x:p.x+18+R()*(p.w-50),y:p.y-16,w:30,h:16})});
+ return{plats,spikes,width:x+320,flagX:x+150,flagY:Math.max(240,y-40)}}
+// ---------- game state ----------
+const cv=$("cv"),ctx=cv.getContext("2d");
+let state={playing:false,paused:false,mode:"chaos",seed:1,rules:[],creators:{},level:1,time:0,lives:3,score:0,rec:[],ghost:[],spectate:false};
+let lvl=null,pl=null,cam=0,keys={},touch={l:0,r:0,j:0},lastT=0,frame=0,shield=false,jumpQueue=0,wasGround=false;
+const MODES=[["chaos","🌀 Chaos Mode","Add a rule, survive, pass it on"],["daily","📅 Daily Chaos","Same challenge for everyone today"],["friend","👥 Friend Battle","Make a link, challenge friends"],["revenge","😤 Revenge","Send it back harder"],["endless","♾️ Endless","Rules keep stacking"],["practice","🧪 Practice","Test combos, no ranking"],["spectator","👀 Spectator","Watch your last replay ghost"]];
+$("modes").innerHTML=MODES.map(m=>`<div class="mode" data-mode="${m[0]}"><b>${m[1]}</b><p>${m[2]}</p></div>`).join("");
+document.querySelectorAll("[data-mode]").forEach(e=>e.onclick=()=>startMode(e.dataset.mode));
+function show(id){["screenHome","screenGame","screenRule","screenResult","screenBoard","screenProfile","screenSettings","screenHelp"].forEach(s=>$(s).classList.toggle("hidden",s!==id));window.scrollTo(0,0)}
+document.querySelectorAll(".backHome").forEach(b=>b.onclick=()=>{show("screenHome");renderHome()});
+$("btnBoard").onclick=()=>{show("screenBoard");$("boardTable").innerHTML="<tr><th>Player</th><th>Score</th><th>Rules</th><th>Date</th></tr>"+(board.slice(0,20).map(b=>`<tr><td>${b.name}</td><td>${b.score}</td><td>${b.rules}</td><td>${b.date}</td></tr>`).join("")||"<tr><td colspan=4>No scores yet — play!</td></tr>")};
+$("btnProfile").onclick=()=>{show("screenProfile");$("inpName").value=P.name;$("profileStats").innerHTML=`Level ${P.level} • XP ${P.xp} • Wins ${P.wins} • Plays ${P.plays} • Streak ${P.streak} 🔥`};
+$("btnSaveName").onclick=()=>{P.name=($("inpName").value.trim()||P.name).slice(0,20);saveP();SFX.click()};
+$("btnSettings").onclick=()=>show("screenSettings");$("btnHelp").onclick=()=>show("screenHelp");
+$("selLang").onchange=e=>{$("tagline").textContent=I18N[e.target.value]||I18N.en};
+$("rngVol").oninput=e=>vol=e.target.value/100;$("chkMusic").onchange=e=>{musicOn=e.target.checked;startMusic()};
+$("btnPlay").onclick=()=>startMode("chaos");
+function startMode(mode){SFX.click();state.mode=mode;state.level=1;state.rules=[];state.creators={};state.spectate=(mode==="spectator");
+ if(mode==="daily"){state.seed=+today().replace(/-/g,"");state.rules=["slip","moving"];state.creators={slip:"Daily",moving:"Daily"};beginRun()}
+ else if(mode==="spectator"){state.ghost=JSON.parse(localStorage.getItem("rc_ghost")||"[]");if(!state.ghost.length){alert("No replay yet — play once first!");return}
+   const g=JSON.parse(localStorage.getItem("rc_ghostMeta")||"{}");state.seed=g.seed||7;state.rules=g.rules||[];beginRun()}
+ else if(mode==="practice"){state.seed=Math.floor(Math.random()*1e9);pickRule(true)}
+ else{state.seed=Math.floor(Math.random()*1e9);pickRule(false)}}
+function pickRule(practice){show("screenRule");const pool=RULES.filter(r=>compatible(state.rules,r.id));
+ const choices=[];while(choices.length<3&&pool.length){choices.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])}
+ $("ruleChoices").innerHTML=choices.map(r=>`<div class="mode" data-rule="${r.id}"><b>${r.n}</b><p>Difficulty +${r.d}</p><p>Tap to add &amp; play</p></div>`).join("")+
+ `<div class="mode" data-rule=""><b>⏭️ No new rule</b><p>Just play</p></div>`;
+ document.querySelectorAll("[data-rule]").forEach(e=>e.onclick=()=>{if(e.dataset.rule){state.rules.push(e.dataset.rule);state.creators[e.dataset.rule]=P.name;SFX.rule()}beginRun()});}
+function beginRun(){lvl=makeLevel(state.seed);const big=state.rules.includes("bighead"),tiny=state.rules.includes("tiny");
+ pl={x:40,y:430,w:big?52:tiny?22:34,h:big?52:tiny?22:34,vx:0,vy:0,ground:false,jumps:0,face:1};
+ state.time=0;state.lives=3;state.score=0;state.rec=[];state.playing=true;state.paused=false;cam=0;frame=0;shield=state.rules.includes("shield");
+ $("hudMode").textContent=MODES.find(m=>m[0]===state.mode)[1]+" Lv"+state.level;
+ $("rulesBar").innerHTML=state.rules.length?state.rules.map(id=>`<span class="rule">${ruleById(id).n} <small>by ${state.creators[id]||"?"}</small></span>`).join(""):"No rules yet — easy!";
+ show("screenGame");startMusic();lastT=performance.now();requestAnimationFrame(loop)}
+$("btnPause").onclick=()=>{state.paused=!state.paused;$("btnPause").textContent=state.paused?"▶":"⏸"};
+$("btnQuit").onclick=()=>{state.playing=false;stopMusic();show("screenHome");renderHome()};
+$("btnRetry").onclick=()=>beginRun();
+addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if([" ","arrowup","arrowdown"].includes(e.key.toLowerCase()))e.preventDefault();
+ if(e.key==="Escape"&&state.playing)$("btnPause").click()});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+function bindTouch(id,k){const e=$(id);const on=ev=>{ev.preventDefault();touch[k]=1},off=ev=>{ev.preventDefault();touch[k]=0};
+ e.addEventListener("touchstart",on,{passive:false});e.addEventListener("touchend",off);e.addEventListener("mousedown",on);e.addEventListener("mouseup",off);e.addEventListener("mouseleave",off)}
+bindTouch("tLeft","l");bindTouch("tRight","r");bindTouch("tJump","j");
+let jumpHeld=false;
+function has(id){return state.rules.includes(id)}
+function loop(t){if(!state.playing)return;const dt=Math.min(.033,(t-lastT)/1000||.016);lastT=t;
+ if(!state.paused){step(dt*(has("timefast")?1.6:1));draw()}
+ requestAnimationFrame(loop)}
+function step(dt){frame++;state.time+=dt;
+ const R=id=>has(id);
+ let grav=1500;if(R("lowg"))grav=650;if(R("highg"))grav=2600;if(R("zerog"))grav=120;if(R("revg"))grav=-1500;
+ let speed=300;if(R("slow"))speed=170;if(R("fast"))speed=470;
+ let left=keys["arrowleft"]||keys["a"]||touch.l,right=keys["arrowright"]||keys["d"]||touch.r;
+ if(R("revctl"))[left,right]=[right,left];
+ const accel=R("slip")?500:R("sticky")?2600:2200, fric=R("slip")?.995:R("sticky")?.6:R("momentum")?.985:.82;
+ if(left){pl.vx-=accel*dt;pl.face=-1}if(right){pl.vx+=accel*dt;pl.face=1}
+ if(!left&&!right)pl.vx*=Math.pow(fric,dt*60);
+ pl.vx=Math.max(-speed*1.4,Math.min(speed*1.4,pl.vx));
+ const jumpKey=keys[" "]||keys["arrowup"]||keys["w"]||touch.j;
+ if(jumpKey&&!jumpHeld){jumpQueue=R("delayjump")?.28:0.001}jumpHeld=!!jumpKey;
+ if(jumpQueue>0){jumpQueue-=dt;if(jumpQueue<=0)doJump()}
+ pl.vy+=grav*dt;pl.vy=Math.max(-950,Math.min(950,pl.vy));
+ const prevY=pl.y;pl.x+=pl.vx*dt;pl.y+=pl.vy*dt;pl.ground=false;
+ // platforms (moving/rotating/vanish handled in platState)
+ for(const p of lvl.plats){const s=platState(p);if(s.off)continue;
+  const overlapX=pl.x+pl.w>s.x&&pl.x<s.x+s.w;
+  if(!overlapX)continue;
+  if(grav>=0&&pl.vy>=0&&prevY+pl.h<=s.y+14&&pl.y+pl.h>=s.y){land(s.y-pl.h,p)}
+  else if(grav<0&&pl.vy<=0&&prevY>=s.y+s.h-14&&pl.y<=s.y+s.h){land(s.y+s.h,p)}}
+ // arena walls
+ const shrinkW=R("shrink")?Math.max(500,960-state.time*8):960;
+ if(pl.x<cam+2){pl.x=cam+2;if(R("bouncewall"))pl.vx=Math.abs(pl.vx)*1.1}
+ if(pl.x>cam+shrinkW-pl.w){pl.x=cam+shrinkW-pl.w;if(R("bouncewall"))pl.vx=-Math.abs(pl.vx)*1.1}
+ if(pl.y<-80&&grav<0){/* ceiling ok */}
+ // teleport zones
+ if(R("teleport")&&frame%20===0){for(const zx of[600,1400])if(Math.abs(pl.x-zx)<26&&Math.abs(pl.y-420)<70){pl.x+=420;pl.y-=160;beep(1200,.2,"sine")}}
+ // spikes & obstacles
+ for(const s of lvl.spikes)if(hit(pl,s))return hurt();
+ if(R("obstacles"))for(let i=0;i<3;i++){const ox=cam+((frame*3+i*340)%1000),oy=140+Math.sin(frame/22+i*2)*110;
+   if(hit(pl,{x:ox,y:oy,w:26,h:26}))return hurt()}
+ if(pl.y>620||pl.y<-260)return hurt();
+ // flag
+ const fx=lvl.flagX+(R("moveflag")?Math.sin(state.time*1.4)*90:0);
+ if(pl.x+pl.w>fx&&pl.x<fx+36&&Math.abs((pl.y+pl.h)-lvl.flagY)<90)return win();
+ cam=Math.max(0,Math.min(lvl.width-960,pl.x-320));
+ state.score=Math.max(state.score,Math.floor(pl.x/10));
+ if(frame%3===0)state.rec.push([Math.round(pl.x),Math.round(pl.y)]);
+ $("hudTime").textContent=state.time.toFixed(1);$("hudLives").textContent=state.lives;$("hudScore").textContent=state.score;
+}
+function platState(p){let x=p.baseX??p.x,y=p.baseY??p.y,off=false;
+ if(has("moving")&&!p.finish){y+=Math.sin(state.time*1.6+p.phase)*34;x+=Math.cos(state.time*1.1+p.phase)*26}
+ if(has("rotate")&&!p.finish)y+=Math.sin(state.time*2.2+p.phase)*22;
+ if(has("vanish")&&!p.finish&&p.w<220)off=(Math.sin(state.time*1.3+p.phase)>0.55);
+ return{x,y,w:p.w,h:p.h,off}}
+function land(y,p){if(!wasGround&&Math.abs(pl.vy)>260)SFX.land();pl.y=y;if(has("bounce")&&Math.abs(pl.vy)>300){pl.vy=-Math.abs(pl.vy)*.72;beep(900,.1,"sine")}else pl.vy=0;
+ pl.ground=true;pl.jumps=0;wasGround=true;setTimeout(()=>wasGround=false,50)}
+function doJump(){const maxJ=has("nojump2")?1:2;if(pl.ground||pl.jumps<maxJ){let j=620;if(has("randjump"))j=380+Math.random()*480;
+ if(has("lowg")||has("zerog"))j=430;pl.vy=(has("revg")?j:-j);pl.jumps++;pl.ground=false;SFX.jump()}}
+function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function hurt(){if(shield){shield=false;pl.y=300;pl.vy=0;beep(1000,.3,"sine");return}
+ SFX.hit();state.lives--;if(state.lives<=0)return finish(false);
+ pl.x=Math.max(40,cam+60);pl.y=has("revg")?430:300;pl.vx=0;pl.vy=0}
+function win(){SFX.win();finish(true)}
+function finish(won){state.playing=false;stopMusic();bumpStreak();P.plays++;
+ const diff=difficulty(state.rules);
+ let score=won?Math.max(100,1000+diff*120-Math.floor(state.time*8))+state.lives*100:state.score;
+ if(state.mode!=="practice"&&!state.spectate){P.xp+=won?40+diff*5:10;if(won)P.wins++;P.best=Math.max(P.best,score);
+  board.unshift({name:P.name,score,rules:state.rules.length,date:today()});board=board.slice(0,50);localStorage.setItem("rc_board",JSON.stringify(board))}
+ localStorage.setItem("rc_ghost",JSON.stringify(state.rec));localStorage.setItem("rc_ghostMeta",JSON.stringify({seed:state.seed,rules:state.rules}));
+ saveP();if(!won)SFX.lose();
+ $("resTitle").textContent=won?"🎉 YOU SURVIVED!":"💀 CHAOS WINS!";
+ $("resText").innerHTML=`Score <b>${score}</b> • Time ${state.time.toFixed(1)}s • Rules ${state.rules.length} (difficulty ${diff})<br>${state.rules.map(id=>ruleById(id).n).join(" • ")||"No rules"}`;
+ $("shareLink").value=challengeLink();show("screenResult")}
+function challengeLink(){const data=btoa(unescape(encodeURIComponent(JSON.stringify({seed:state.seed,rules:state.rules,creators:state.creators,from:P.name}))));
+ return location.origin+location.pathname+"?c="+data}
+$("btnShare").onclick=async()=>{const url=challengeLink();$("shareLink").value=url;
+ try{if(navigator.share)await navigator.share({title:"RULE CHAOS challenge",text:"Survive my rules! 😈",url});else{await navigator.clipboard.writeText(url);alert("Link copied! Send it to a friend 📤")}}catch(e){$("shareLink").select()}};
+$("btnRevenge").onclick=()=>{state.mode="revenge";state.level++;pickRule(false)};
+$("btnNext").onclick=()=>{state.level++;if(state.mode==="endless"||state.mode==="chaos"){state.seed=Math.floor(Math.random()*1e9);pickRule(false)}else beginRun()};
+$("btnHome2").onclick=()=>{show("screenHome");renderHome()};
+// ---------- draw ----------
+function draw(){ctx.save();ctx.clearRect(0,0,960,540);
+ const g=ctx.createLinearGradient(0,0,0,540);g.addColorStop(0,"#160b45");g.addColorStop(1,"#3b0f5e");ctx.fillStyle=g;ctx.fillRect(0,0,960,540);
+ if(has("invert"))ctx.filter="invert(1)";
+ if(has("spin")){ctx.translate(480,270);ctx.rotate(Math.sin(state.time*.5)*.14);ctx.translate(-480,-270)}
+ // stars
+ ctx.fillStyle="#fff";for(let i=0;i<70;i++){const sx=(i*137-cam*.3)%960,sy=(i*89)%380;ctx.globalAlpha=.35+((i*7)%10)/18;ctx.fillRect(sx<0?sx+960:sx,sy,2.4,2.4)}ctx.globalAlpha=1;
+ ctx.font="42px serif";ctx.fillText("🌙",850,64);
+ // platforms
+ for(const p of lvl.plats){const s=platState(p);if(s.off)continue;const x=s.x-cam;if(x+s.w<-20||x>980)continue;
+  ctx.fillStyle=p.finish?"#00c853":"#00e5ff";roundRect(x,s.y,s.w,s.h,9);ctx.fill();
+  ctx.fillStyle="#ffffff55";roundRect(x,s.y,s.w,6,3);ctx.fill();
+  if(has("invisible")&&!p.finish){ctx.globalAlpha=.14;ctx.fillStyle="#000";roundRect(x,s.y,s.w,s.h,9);ctx.fill();ctx.globalAlpha=1}}
+ // spikes
+ ctx.fillStyle="#ff1744";for(const s of lvl.spikes){const x=s.x-cam;ctx.beginPath();for(let i=0;i<3;i++){ctx.moveTo(x+i*10,s.y+16);ctx.lineTo(x+i*10+5,s.y);ctx.lineTo(x+i*10+10,s.y+16)}ctx.fill()}
+ if(has("teleport"))for(const zx of[600,1400]){ctx.font="40px serif";ctx.fillText("🌀",zx-cam,450)}
+ if(has("obstacles"))for(let i=0;i<3;i++){const ox=((frame*3+i*340)%1000),oy=140+Math.sin(frame/22+i*2)*110;ctx.font="28px serif";ctx.fillText("☄️",ox,oy)}
+ // flag
+ const fx=lvl.flagX+(has("moveflag")?Math.sin(state.time*1.4)*90:0)-cam;
+ ctx.fillStyle="#fff";ctx.fillRect(fx,lvl.flagY-92,5,92);ctx.font="44px serif";ctx.fillText("🏁",fx-4,lvl.flagY-52);
+ // ghost spectator
+ if(state.spectate&&state.ghost.length){const gi=Math.min(state.ghost.length-1,Math.floor(frame/3));const gp=state.ghost[gi];
+  ctx.globalAlpha=.55;ctx.fillStyle="#00e5ff";roundRect(gp[0]-cam,gp[1],34,34,10);ctx.fill();ctx.globalAlpha=1;ctx.font="15px sans-serif";ctx.fillStyle="#fff";ctx.fillText("👻 replay",gp[0]-cam,gp[1]-8)}
+ // player
+ const px=pl.x-cam;ctx.fillStyle=P.skin;roundRect(px,pl.y,pl.w,pl.h,12);ctx.fill();
+ ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(px+pl.w*.35+pl.face*3,pl.y+pl.h*.38,4.4,0,7);ctx.arc(px+pl.w*.68+pl.face*3,pl.y+pl.h*.38,4.4,0,7);ctx.fill();
+ ctx.fillStyle="#111";ctx.beginPath();ctx.arc(px+pl.w*.35+pl.face*5,pl.y+pl.h*.38,2.2,0,7);ctx.arc(px+pl.w*.68+pl.face*5,pl.y+pl.h*.38,2.2,0,7);ctx.fill();
+ ctx.strokeStyle="#111";ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(px+pl.w/2,pl.y+pl.h*.58,pl.w*.2,.15*Math.PI,.85*Math.PI);ctx.stroke();
+ if(shield){ctx.strokeStyle="#00e5ff";ctx.lineWidth=3;ctx.beginPath();ctx.arc(px+pl.w/2,pl.y+pl.h/2,pl.w*.85,0,7);ctx.stroke()}
+ // progress
+ ctx.fillStyle="#ffffff33";roundRect(20,516,920,10,5);ctx.fill();ctx.fillStyle="#ffb300";roundRect(20,516,920*Math.min(1,pl.x/lvl.flagX),10,5);ctx.fill();
+ if(has("fog")||has("dark")){const r=has("dark")?150:260;const rg=ctx.createRadialGradient(px+17,pl.y+17,40,px+17,pl.y+17,r);
+  rg.addColorStop(0,"rgba(0,0,0,0)");rg.addColorStop(1,"rgba(0,0,0,.88)");ctx.fillStyle=rg;ctx.fillRect(0,0,960,540)}
+ ctx.restore();
+ if(state.paused){ctx.fillStyle="#000a";ctx.fillRect(0,0,960,540);ctx.fillStyle="#fff";ctx.font="bold 54px sans-serif";ctx.textAlign="center";ctx.fillText("⏸ PAUSED",480,280);ctx.textAlign="left"}}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+// ---------- incoming challenge ----------
+(function(){renderHome();const c=new URLSearchParams(location.search).get("c");if(c){try{const d=JSON.parse(decodeURIComponent(escape(atob(c))));
+ state.seed=d.seed;state.rules=(d.rules||[]).filter(id=>ruleById(id));state.creators=d.creators||{};state.mode="friend";
+ $("tagline").textContent=`😈 ${d.from||"A friend"} challenged you with ${state.rules.length} rules!`;
+ setTimeout(()=>beginRun(),600)}catch(e){}}})();
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script></body></html>
